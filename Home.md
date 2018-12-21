@@ -199,6 +199,149 @@ resource "aws_instance" "us_east_example" {
 
 * Default value for a variable must be literal, **don't use any interpolation expressions**
 
+* We can set variables from **Enviroment values** or **CLI arguments**  or using a **Variable file**
+
+So we can use as Enviromental values for setting a variable with the: 
+
+```bash
+TF_VAR_key=value terraform apply
+```
+
+for the **variable file**
+
+```terraform
+terraform apply -var-file=foo.tvars
+```
+
+#### Definition
+
+We define variable as follows:  
+
+```terraform
+variable "key" {
+    description = "just a test"
+    type = "string"
+    default = "test"
+}
+
+```
+##### Parameters which define a variable we have:
+
+* **type** which can be *string*, *list* and *map*
+* **default** set a default value, if not set we will have to pass to the CLI somehow
+* **description** readable explanation of the purpose
+
+##### types of Variables
+
+* **string** the standard variable, it is just a name.
+* **list** parameters: it is just an arranged sequence of strings as: 
+
+```terraform
+variable "My_List" {
+    description = "just a test"
+    type = "list"
+    default = ["test1", "test2"]
+}
+```
+* **maps** provides a lookup table from string keys to string values. So as example we can use this to create a table of AMI images per region in AWS
+
+```terraform
+variable "My_map" {
+    description = "just a test"
+    type = "map"
+    default = {
+        "us-east1" = "ami-1234"
+        "us-west1" = "ami-5678"
+    }
+}
+```
+* **bolean** just true/false
+
+```terraform
+variable "My_boolean" {
+    description = "just a test"
+    default = true
+}
+```
+
+##### Nice example with Variables
+
+```terraform
+provider "aws" {
+  access_key = "ACCESS_KEY"
+  secret_key = "SECRET_KEY"
+  region     = "us-east-1"
+}
+
+variable "ava_zones" {
+  default = ["us-east-1a", "us-east-1b"]
+}
+
+resource "aws_instance" "example" {
+  count                 = ${length(var.ava_zones)}"
+  availability_zone     = "${var.ava_zones[count.index]}"
+  ami                   = "ami-07585467"
+  instance_type         = "t2.micro"
+}
+
+```
+* So like this we can see that we specify a list of AZ called ava_zones, in each of which we will create 1 EC2
 
 ### Outputting Variables
 How to output the data created to  other tools for example.
+
+#### Output attributes
+
+* These highlight values that tells terraform what data is important. 
+* This data is outputted with the *terraform apply*
+* We can query the data with the *terraform show*
+
+#### output block
+This block will just print some info we want as for example: 
+
+```terraform
+output NAME {
+    description = "another thing"
+    value = Something   
+}
+```
+* This output block can configure different **output variables**
+
+##### output parameters
+
+* **value**  (*string/map/list/boolean*) and it's **required** because indicate the value of the output
+* **description**(*string*)used to document
+* **depends_on** (*list*) creates dependencies
+* **sensitive**(*boolean*) will tell if it's sensitive material or not. For example a password.
+
+**Example**
+
+```terraform
+provider "aws" {
+  access_key = "ACCESS_KEY"
+  secret_key = "SECRET_KEY"
+  region     = "us-east-1"
+}
+
+resource "aws_instance" "frontend" {
+  ami                   = "ami-66506c1c"
+  instance_type         = "t2.micro"
+}
+
+resource "aws_instance" "backend" {
+  count                 = 2
+  ami                   = "ami-66506c1c"
+  instance_type         = "t2.micro"
+}
+
+output "frontend_ip" {
+  value = "${aws_instance.frontend.public_ip}"
+}
+
+output "backend_ips" {
+  value = "${aws_instance.backend.*.public_ip}"
+}
+
+```
+So we can see that the output **backend_ips** will show the IPs of the two machines created that's why we have *${aws_instance.backend.*.public_ip}* 
+
