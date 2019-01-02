@@ -463,3 +463,144 @@ terraform console [options] dir
 ```
 
 It is a great tool for debugging, overall it's really nice to use for seeing if the interpolations are working properly without running the plan over and over again.
+
+
+### Locals
+
+They are assigned names to expressions which we can use repeatedly within a module. 
+Actually this is use since we **CANNOT** assign expresions to a variable.
+
+So when we want to edit a variable we can use the locals so we do not have to repeat it the same operation over and over again.
+
+* We can group *locals* in different groups called *blocks* determined by **{}**
+
+* Local values can be interpolated elsewhere using the *local* prefix
+
+For example 
+
+```terraform
+variable "environment-name" {
+  default = "Terraform-demo"
+}
+
+locals {
+  default_frontend_name = "${join("-",list(var.environment-name, "frontend"))}"
+  default_backend_name  = "${join("-",list(var.environment-name, "backend"))}"
+}
+
+resource "aws_instance" "frontend" {
+  tags = {
+    Name = "${local.default_frontend_name}"
+  }
+
+  depends_on        = ["aws_instance.backend"]
+  availability_zone = "${var.us-east-zones[count.index]}"
+  ami               = "ami-66506c1c"
+  instance_type     = "t2.micro"
+}
+
+```
+
+### Data Sources
+
+#### What are data sources?
+Repository of read-only information accessed outside of Terraform. It is just working for certain providers as AWS. So we can pull information dynamically from AWS, for example what availability zones are active in certain AWS region.
+
+#### Using data sources
+In the example we will pull the ip_ranges from 2 regions
+
+```
+data "aws_ip_ranges" "european_ec2" {
+    regions = {"eu-west-1", "eu-central-1"}
+    services = ["ec2"]
+}
+```
+
+* Also we can act as a *template file* for rendering values at a later point. This file syntax has the same structure as interpolation syntax.
+
+```
+data "template_file" "setup" {
+    template = "${file("config/setup.sh")}"
+}}
+```
+
+#### Configuration 
+
+* We use the block **{}** to configure data sources according to the type.
+* This data block creates instances through unique combinations of *TYPE* (first parameter) and *NAME* (Second parameter).
+* Variables with the form: 
+```
+${data.TYPE.NAME.ATTRIBUTE}
+```
+will export different attributes and interpolate them into resources. As for example
+
+```
+resource "aws_instance" "web" {
+
+    ami = "${data.aws_ami.web.id}"
+    instance_type = "t3.micro"
+}
+```
+
+### MODULES
+
+#### What are modules?
+Self contains packages of configurations used to create reusable terraform elements.  They are managed as a group, and easy to create and use.
+
+It makes the configuration cleaner.
+
+#### Usage
+
+We can use 3rd party modules or local modules, we can get then for example from:
+
+https://registry.terraform.io  
+
+We can have them verified or not verified.
+
+For using a module we first need to install it with: 
+
+```bash
+terraform init
+```
+
+#### List of sources
+
+##### local file path
+Better to organize the modules in one repository
+
+##### Terraform Registry
+Terraform community modules
+
+##### GitHUB
+We can use some repository, with git URL 
+
+##### Bitbuckets
+
+#### Creating Modules
+
+* Enter the module source, (we hae to download it with terraform init)
+* Fulfill the needed variables
+* Run *terraform apply* 
+
+Example:
+
+```
+module "child" {
+    source = "./child"
+}
+```
+
+#### Structuring Modules
+
+There are some standard directory structure for the modules. Each folder inside the **modules** dir shuld contain:
+
+* **main.tf**, **variables.tf**, **providers.tf** and **outputs.tf**
+
+Of course we can have sub modules and nested modules if we want. The only file actually which **must** exist is the **main.tf** 
+
+See as example https://github.com/carcuevas/terraform-tutorial/tree/master/3e_modules
+
+
+
+
+
