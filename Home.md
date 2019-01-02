@@ -345,3 +345,121 @@ output "backend_ips" {
 ```
 So we can see that the output **backend_ips** will show the IPs of the two machines created that's why we have *${aws_instance.backend.*.public_ip}* 
 
+
+## Beyond basics
+
+### Interpolation Expressions
+
+#### What they are?
+Special values that can be embedded within Terraform strings, this values are interpolated in the way:
+
+```
+${var.foo}
+```
+So we can reference variable foo, call functions, resource attributes... 
+
+#### Variable reference
+The interpolation expressions can be used as variables references:
+*for strings*
+```
+${var.foo}
+```
+*for maps*
+```
+${var.amis["us-east-1"]
+```
+*For userlist variables* 
+```
+${var.sufnet} or ${var.subnets[idx]}
+```
+
+* We can referecnce an AWS instance
+
+```
+${aws_instance.web.id}
+```
+Even we can refer to the whole list of the all attributes, using the splat **\*** :
+```
+${aws_instance.web.*.id}
+```
+* We can reference ourselves as:
+
+```
+${self.private_ip}
+```
+
+#### Conditionals
+
+We can use use conditionals in the final value with  interpolation expressions, so we can use or not some resource via *COUNT* setting.
+
+The syntax is like this:
+
+**CONDITION**  **?**  **TRUE_VALUE RETURNED**  : **FALSE_VALUE RETURNET**
+
+```terraform
+resource "aws_instance" "vpn" {
+
+    count = "${var.something ? 1 : 0"}
+}
+```
+So the example will be executed just whenever ${var.something} = true
+
+#### Built-in functions
+
+##### Concat
+Blend two or more lists into one
+```
+concat(list1,list2)
+```
+
+##### Join
+
+Join the delimeter to the list to make a new string
+
+```
+join(",", aws_instance.foo.*.id)
+```
+
+##### Contains
+
+Replies true if a list contains the specific element or false if not
+
+```
+contains(var.list_of_strings, "element")
+```
+
+##### Merge
+Returns a combination of 2 of more *maps*
+
+```
+${merge(map("a","b"),map("c","d")}
+```
+This will return {"a":"b", "c":"d"}
+
+###### Length 
+Return size of strings, lists or maps:
+```
+${lenght(split(",","a,b,c"))}
+```
+* returns 3
+
+```
+${lenght(map("key","val"))}
+```
+* returns 1
+
+##### Replace
+on a specific string, **ALL** instances of specified pattern will be replace with certain value as for example:
+
+```
+${replace("cocomalaca","coco","caca")}
+```
+* will return cacamalaca
+
+#### Console Commands
+
+```
+terraform console [options] dir
+```
+
+It is a great tool for debugging, overall it's really nice to use for seeing if the interpolations are working properly without running the plan over and over again.
